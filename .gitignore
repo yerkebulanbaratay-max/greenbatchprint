@@ -1,0 +1,30 @@
+# Build artifacts and generated installer manifest
+**/bin/
+**/obj/
+/app/
+/app-*/
+/installer/Payload.wxs
+*.msi
+*.wixpdb
+*.zip
+*.log
+*.pdb
+
+# Local editor and user state
+.vs/
+.vscode/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.env
+.env.*
+*.pfx
+*.p12
+*.pem
+*.key
+/settings.json
+/profiles/
+/history.jsonl
+/cache/
+/reports/

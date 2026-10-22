@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <Version>1.0.6</Version>
+    <ApplicationIcon>Assets\GBP.ico</ApplicationIcon>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- WPF owns DPI awareness; Windows Forms is used only for NotifyIcon. -->
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Assets\GBP.ico" />
+    <None Update="Assets\GBP.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <PackageReference Include="MimeKit" Version="4.18.1" />
+    <!-- Use the portable graphics assembly for MSG parsing; avoid pulling WinUI/WindowsAppSDK into a WPF application. -->
+    <PackageDownload Include="MsgReader" Version="[6.2.0]" />
+    <PackageDownload Include="Microsoft.Maui.Graphics" Version="[10.0.110]" />
+    <Reference Include="MsgReader"><HintPath>$(NuGetPackageRoot)msgreader/6.2.0/lib/net10.0/MsgReader.dll</HintPath><Private>true</Private></Reference>
+    <Reference Include="Microsoft.Maui.Graphics"><HintPath>$(NuGetPackageRoot)microsoft.maui.graphics/10.0.110/lib/net10.0/Microsoft.Maui.Graphics.dll</HintPath><Private>true</Private></Reference>
+    <PackageReference Include="OpenMcdf" Version="3.3.0" />
+    <PackageReference Include="Microsoft.IO.RecyclableMemoryStream" Version="3.0.1" />
+    <PackageReference Include="RtfPipe" Version="2.0.7677.4303" />
+    <PackageReference Include="UTF.Unknown" Version="2.7.0" />
+    <PackageReference Include="HtmlAgilityPack" Version="1.12.4" />
+    <PackageReference Include="Markdig" Version="0.42.0" />
+  </ItemGroup>
+
+</Project>
