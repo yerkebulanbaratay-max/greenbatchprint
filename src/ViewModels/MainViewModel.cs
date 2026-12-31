@@ -9,6 +9,7 @@ using GreenBatchPrint.DocumentHandlers;
 using GreenBatchPrint.Infrastructure;
 using GreenBatchPrint.Settings;
 using GreenBatchPrint.Logging;
+using GreenBatchPrint.UI;
 namespace GreenBatchPrint.ViewModels;
 public sealed class MainViewModel : Observable
 {
@@ -144,7 +145,8 @@ public sealed class MainViewModel : Observable
             {
                 var s=item.Effective(app.Print);
                 int pages=await Sta.Run(()=>{using var source=_factory.Open(item,s,app,_lifetime.Token);return source.Count;});
-                item.Pages=pages;item.Error="";item.Failed=false;item.Status=item.Submitted?"Передано в Windows":"Готов";
+                var printed=app.WarnRepeat?await Task.Run(()=>Queue.Ledger.Find(PrintLedger.Keys(item.Path))):null;
+                item.Pages=pages;item.Error="";item.Failed=false;item.Status=item.Submitted?"Передано в Windows":printed==null?"Готов":$"Печатался {printed.Time:dd.MM.yy}";
             }catch(Exception e){item.Failed=true;item.Status="Ошибка";item.Error=e.Message;Journal.Write(item.Name,e.Message);}
         }
         UpdateTotals();
@@ -180,8 +182,26 @@ public sealed class MainViewModel : Observable
         try
         {
             Settings.Print.Validate();
+            Busy=true;Progress=0;
+            if(Settings.WarnRepeat)
+            {
+                Info="Проверка повторной печати…";
+                var repeats=await FindRepeats(items);
+                if(repeats.Count>0)
+                {
+                    // Watched folders print unattended, so repeats are skipped there without a question.
+                    var choice=only!=null?RepeatChoice.Skip:ConfirmRepeat?.Invoke(repeats.Select(x=>$"{x.Key.Name} — {x.Value}").ToArray(),items.Length)??RepeatChoice.Skip;
+                    if(choice==RepeatChoice.Cancel){Info="Печать отменена.";return;}
+                    if(choice==RepeatChoice.Skip)
+                    {
+                        foreach(var (d,reason) in repeats){d.Status="Пропущен: повтор";Journal.Write(d.Name,"Не отправлен на печать: "+reason+".");}
+                        items=items.Where(d=>!repeats.ContainsKey(d)).ToArray();
+                        if(items.Length==0){Info=$"Новых документов нет. Пропущено повторов: {repeats.Count}.";return;}
+                    }
+                }
+            }
             foreach(var d in items){d.Submitted=false;d.Failed=false;d.Status="Ожидает";}
-            Busy=true;Progress=0;Info="Подготовка пачки к печати…";Save();
+            Info="Подготовка пачки к печати…";Save();
             await Queue.Run(items,Settings,Printer);Info="Обработка пачки завершена. Физический результат проверяется на принтере.";
             if(Settings.RemoveSubmitted)foreach(var d in items.Where(d=>d.Submitted))Documents.Remove(d);
             if(Settings.ShowReport||items.Any(d=>d.Failed))ReportReady?.Invoke(string.Join(Environment.NewLine,items.Select(d=>$"{d.Name} — {d.Status}{(d.Error.Length>0?": "+d.Error:"")}")));
@@ -189,6 +209,19 @@ public sealed class MainViewModel : Observable
         catch(Exception e){Error(e);}
         finally{Busy=false;Raise(nameof(PauseText));Save();UpdateTotals();}
     }
+    private async Task<Dictionary<DocumentItem,string>> FindRepeats(DocumentItem[] items)=>await Task.Run(()=>
+    {
+        var repeats=new Dictionary<DocumentItem,string>();var seen=new HashSet<string>();
+        foreach(var item in items)
+        {
+            var keys=PrintLedger.Keys(item.Path);var printed=Queue.Ledger.Find(keys);
+            bool again=keys.Any(seen.Contains);seen.UnionWith(keys);
+            if(printed!=null)repeats[item]=$"печатался {printed.Time:dd.MM.yyyy HH:mm}, {printed.Printer}";
+            else if(again)repeats[item]="второй раз в этом списке";
+        }
+        return repeats;
+    });
+    public Func<IReadOnlyList<string>,int,RepeatChoice>? ConfirmRepeat {get;set;}
     public event Action<string>? ReportReady;
     public async Task Pause(){await Queue.PauseResume();Raise(nameof(PauseText));}
     public async Task Stop(){await Queue.Stop();Raise(nameof(PauseText));}

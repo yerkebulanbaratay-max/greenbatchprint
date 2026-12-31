@@ -40,6 +40,11 @@ public partial class MainWindow : Window
         menu.Items.Add("Выход",null,(_,_)=>Dispatcher.Invoke(()=>{_exit=true;Close();}));
         _tray.ContextMenuStrip=menu;_tray.DoubleClick+=(_,_)=>Dispatcher.Invoke(Restore);
         _vm.ReportReady+=text=>{ReportText.Text=text;ReportPanel.Visibility=Visibility.Visible;};
+        _vm.ConfirmRepeat=(repeats,total)=>
+        {
+            if(!IsVisible||WindowState==WindowState.Minimized)Restore();
+            var window=new RepeatWindow(repeats,total){Owner=this};window.ShowDialog();return window.Choice;
+        };
         _poll.Tick+=async(_,_)=>{if(_polling)return;_polling=true;try{await _vm.Poll();}catch(Exception e){_vm.Error(e);}finally{_polling=false;}};
         Loaded+=async(_,_)=>{await _vm.Initialize();_poll.Start();if(Environment.GetCommandLineArgs().Contains("--tray"))Hide();};
         PreviewKeyDown+=async(_,e)=>

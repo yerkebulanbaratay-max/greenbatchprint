@@ -26,6 +26,7 @@ public sealed class QueueManager
     {
         try{Store.Write(JobsPath,_jobs.Values.ToArray());}catch(Exception e){Journal.Write("Сохранение заданий",e.Message);}
     }
+    public PrintLedger Ledger {get;}=new();
     public bool Running {get;private set;}
     public bool Paused {get;private set;}
     public event Action<DocumentItem,string,string>? Status;
@@ -62,6 +63,7 @@ public sealed class QueueManager
                             if(s.FolderCovers&&folders.Add(folder))ServiceSheet("Папка",folder,s,target,token);
                             if(s.Separators&&position>0)ServiceSheet("Разделитель",item.Name,s,target,token);
                             Submit(item,source,s,target,token);
+                            try{Ledger.Record(item.Path,target);}catch(Exception e){Journal.Write("Журнал напечатанного",e.Message);}
                             rows.Add($"{item.Name}\tПередано в Windows");
                         }
                         catch(OperationCanceledException){Status?.Invoke(item,"Отменено","");throw;}

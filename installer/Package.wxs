@@ -1,5 +1,5 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
-  <Package Name="GBP — GreenBatch Print" Manufacturer="GreenBatch Print" Version="1.0.6"
+  <Package Name="GBP — GreenBatch Print" Manufacturer="GreenBatch Print" Version="1.0.7"
            UpgradeCode="EA599A62-B222-4A2D-BD71-CB45B3F33D28" Scope="perUser" Language="1049" Codepage="1251">
     <SummaryInformation Description="Установка GBP — GreenBatch Print для Windows x64" />
     <MajorUpgrade DowngradeErrorMessage="Уже установлена более новая версия GBP." />

@@ -99,6 +99,7 @@ public sealed class AppSettings
 {
     public PrintSettings Print { get; set; } = new();
     public string Printer { get; set; } = "";
+    [Field("Общие","Предупреждать о повторной печати","Повтор определяется по содержимому файла, накладная Kaspi — и по номеру заказа. При автоматической печати из папки повторы пропускаются.")] public bool WarnRepeat { get; set; } = true;
     [Field("Файлы","Добавлять файлы из подпапок")] public bool Recursive { get; set; } = true;
     [Field("Файлы","Исключать из папок и архивов","Маски через ;")] public string Exclude { get; set; } = "~$*;*.db;desktop.ini";
     [Field("Файлы","Добавлять вложения EML и MSG")] public bool Attachments { get; set; }
