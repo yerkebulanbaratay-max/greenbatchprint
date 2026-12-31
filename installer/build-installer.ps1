@@ -1,14 +1,14 @@
 param([Parameter(Mandatory=$true)][string]$WixExe,[Parameter(Mandatory=$true)][string]$UiExtension)
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot -Parent
-$app=Join-Path $root 'app-1.0.8'
-$out=Join-Path (Split-Path $root -Parent) 'GBP-Setup-1.0.8-x64.msi'
+$app=Join-Path $root 'app-1.1.0'
+$out=Join-Path (Split-Path $root -Parent) 'Tirazh-Setup-1.1.0-x64.msi'
 function EscapeXml([string]$value){[Security.SecurityElement]::Escape($value)}
 function StableId([string]$path){'P'+[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($path.ToLowerInvariant()))).Substring(0,24)}
 $payload=[Collections.Generic.List[object]]::new()
 Get-ChildItem -LiteralPath $app -Recurse -File | ForEach-Object {
   $relative=[IO.Path]::GetRelativePath($app,$_.FullName)
-  $payload.Add(@{Relative=$relative;Source='$(var.PackageRoot)\app-1.0.8\'+$relative})
+  $payload.Add(@{Relative=$relative;Source='$(var.PackageRoot)\app-1.1.0\'+$relative})
 }
 Get-ChildItem -LiteralPath (Join-Path $root 'licenses') -Recurse -File | ForEach-Object {
   $relative=[IO.Path]::GetRelativePath($root,$_.FullName)

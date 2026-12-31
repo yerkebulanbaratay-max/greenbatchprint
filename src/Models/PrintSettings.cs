@@ -44,7 +44,8 @@ public sealed class PrintSettings
     [Field("Страницы","По горизонтали")] public AlignMode Horizontal { get; set; } = AlignMode.Центр;
     [Field("Страницы","По вертикали")] public AlignMode Vertical { get; set; } = AlignMode.Центр;
     [Field("Страницы","Смещение вправо, мм")] public double OffsetX { get; set; }
-    [Field("Страницы","Смещение вниз, мм")] public double OffsetY { get; set; }
+    [Field("Страницы","Смещение вниз, мм","Отрицательное число сдвигает вверх.")] public double OffsetY { get; set; }
+    [Field("Страницы","Поправка подачи на каждый лист, мм","Для принтера этикеток, который постепенно уводит печать. Каждая этикетка печатается ниже предыдущей на 0,5 мм — введите -0,5; выше — 0,5. Меняет высоту листа, которую получает драйвер.")] public double FeedY { get; set; }
     [Field("Страницы","Страниц на стороне листа","1, 2, 4, 6, 9 или 16")] public int PagesPerSheet { get; set; } = 1;
     [Field("Страницы","Печатать страницы")] public PageSubset Subset { get; set; }
     [Field("Страницы","Обратный порядок страниц")] public bool Reverse { get; set; }
@@ -89,6 +90,7 @@ public sealed class PrintSettings
             throw new ArgumentException("Проверьте масштаб, кегль и насыщенность.");
         if(WidthMm < 20 || HeightMm < 20 || WidthMm > 5000 || HeightMm > 5000) throw new ArgumentException("Размер листа: 20–5000 мм.");
         if(new[]{MarginLeft,MarginTop,MarginRight,MarginBottom}.Any(x=>x<0)) throw new ArgumentException("Поля не могут быть отрицательными.");
+        if(Math.Abs(FeedY)>20) throw new ArgumentException("Поправка подачи: от -20 до 20 мм.");
         foreach(var p in GetType().GetProperties().Where(x=>x.PropertyType==typeof(double)))
             if(!double.IsFinite((double)p.GetValue(this)!)) throw new ArgumentException("Числовые параметры должны быть конечными.");
         if(OfficeEngine==EngineMode.LibreOffice && (ExcelGrid||ExcelHeadings||ExcelComments||ExcelWholeSheet||ExcelFitWidth||WordMarkup||WordFields))
@@ -99,6 +101,7 @@ public sealed class AppSettings
 {
     public PrintSettings Print { get; set; } = new();
     public string Printer { get; set; } = "";
+    [Field("Общие","Печатать пачку одним заданием","Все документы уходят на принтер подряд, как один файл. Документы с другим принтером, бумагой или режимом печати отправляются отдельно.")] public bool MergeJobs { get; set; } = true;
     [Field("Общие","Предупреждать о повторной печати","Повтор определяется по содержимому файла, накладная Kaspi — и по номеру заказа. При автоматической печати из папки повторы пропускаются.")] public bool WarnRepeat { get; set; } = true;
     [Field("Файлы","Добавлять файлы из подпапок")] public bool Recursive { get; set; } = true;
     [Field("Файлы","Исключать из папок и архивов","Маски через ;")] public string Exclude { get; set; } = "~$*;*.db;desktop.ini";

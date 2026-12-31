@@ -30,9 +30,19 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();DataContext=_vm;
-        Title="GreenBatch Print "+typeof(MainWindow).Assembly.GetName().Version?.ToString(3);
+        // Give the file name room first: secondary columns appear only when the list is wide enough.
+        FileGrid.SizeChanged+=(_,e)=>
+        {
+            if(!e.WidthChanged)return;
+            foreach(var column in FileGrid.Columns)
+            {
+                double needed=(column.Header as string) switch{"Размер"=>1080,"Изменён" or "Тип" or "Лоток"=>860,_=>0};
+                column.Visibility=e.NewSize.Width>=needed?Visibility.Visible:Visibility.Collapsed;
+            }
+        };
+        Title="Тираж "+typeof(MainWindow).Assembly.GetName().Version?.ToString(3);
         _trayIcon=System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!);
-        _tray=new Forms.NotifyIcon{Text="GreenBatch Print",Icon=_trayIcon??System.Drawing.SystemIcons.Application,Visible=true};
+        _tray=new Forms.NotifyIcon{Text="Тираж",Icon=_trayIcon??System.Drawing.SystemIcons.Application,Visible=true};
         var menu=new Forms.ContextMenuStrip();
         menu.Items.Add("Открыть",null,(_,_)=>Dispatcher.Invoke(Restore));
         menu.Items.Add("Пауза / продолжить",null,async(_,_)=>await Dispatcher.InvokeAsync(_vm.Pause).Task.Unwrap());
@@ -111,7 +121,7 @@ public partial class MainWindow : Window
         var editor=new SettingsWindow(_vm.Settings.Print,_vm.Settings){Owner=this};
         if(editor.ShowDialog()!=true)return;
         _vm.Settings=editor.AppConfig!;_vm.Settings.Print=editor.Print;
-        ApplyStartup();_vm.Save();_vm.UpdateTotals();await _vm.PreviewAsync();
+        ApplyStartup();_vm.SettingsChanged();_vm.Save();_vm.UpdateTotals();await _vm.PreviewAsync();
     }
     private void ApplyStartup()
     {
@@ -210,13 +220,13 @@ public partial class MainWindow : Window
     }
     private void SaveList_Click(object sender,RoutedEventArgs e)
     {
-        var d=new Microsoft.Win32.SaveFileDialog{Filter="Список GreenBatch|*.gbqueue",FileName="Документы.gbqueue"};
+        var d=new Microsoft.Win32.SaveFileDialog{Filter="Список документов|*.gbqueue",FileName="Документы.gbqueue"};
         if(d.ShowDialog(this)==true)try{Store.Write(d.FileName,_vm.Documents.ToArray());}catch(Exception ex){_vm.Error(ex);}
     }
     private async void LoadList_Click(object sender,RoutedEventArgs e)
     {
         if(!Editable())return;
-        var dialog=new Microsoft.Win32.OpenFileDialog{Filter="Список GreenBatch|*.gbqueue;*.json"};if(dialog.ShowDialog(this)!=true)return;
+        var dialog=new Microsoft.Win32.OpenFileDialog{Filter="Список документов|*.gbqueue;*.json"};if(dialog.ShowDialog(this)!=true)return;
         try
         {
             var list=JsonSerializer.Deserialize<List<DocumentItem>>(File.ReadAllText(dialog.FileName))??[];
@@ -231,11 +241,11 @@ public partial class MainWindow : Window
     private async void LoadProfile_Click(object sender,RoutedEventArgs e)
     {
         var dialog=new Microsoft.Win32.OpenFileDialog{Filter="Профиль печати|*.gbprofile;*.json"};if(dialog.ShowDialog(this)!=true)return;
-        try{var s=JsonSerializer.Deserialize<PrintSettings>(File.ReadAllText(dialog.FileName))??throw new Exception("Пустой профиль.");s.Validate();_vm.Settings.Print=s;_vm.Save();_vm.UpdateTotals();await _vm.PreviewAsync();}catch(Exception ex){_vm.Error(ex);}
+        try{var s=JsonSerializer.Deserialize<PrintSettings>(File.ReadAllText(dialog.FileName))??throw new Exception("Пустой профиль.");s.Validate();_vm.Settings.Print=s;_vm.SettingsChanged();_vm.Save();_vm.UpdateTotals();await _vm.PreviewAsync();}catch(Exception ex){_vm.Error(ex);}
     }
     private void ExportLog_Click(object sender,RoutedEventArgs e)
     {
-        var dialog=new Microsoft.Win32.SaveFileDialog{Filter="Журнал|*.txt",FileName=$"GreenBatch-{DateTime.Now:yyyyMMdd}.txt"};
+        var dialog=new Microsoft.Win32.SaveFileDialog{Filter="Журнал|*.txt",FileName=$"Тираж-{DateTime.Now:yyyyMMdd}.txt"};
         if(dialog.ShowDialog(this)==true)try{File.WriteAllText(dialog.FileName,File.Exists(Journal.FilePath)?File.ReadAllText(Journal.FilePath):"Журнал пуст.");}catch(Exception ex){_vm.Error(ex);}
     }
     private void History_Click(object sender,RoutedEventArgs e)
@@ -249,7 +259,7 @@ public partial class MainWindow : Window
     }
     private async void Analyze_Click(object sender,RoutedEventArgs e){if(Editable())await _vm.Analyze(_vm.Documents.ToArray());}
     private async void Color_Click(object sender,RoutedEventArgs e)=>await _vm.ColorCount();
-    private void About_Click(object sender,RoutedEventArgs e)=>ShowText("GreenBatch Print",
+    private void About_Click(object sender,RoutedEventArgs e)=>ShowText("О программе «Тираж»",
         "Самостоятельное Windows-приложение для пакетной печати.\n\nPDF — Windows PDF; изображения — кодеки Windows.\nOffice, HTML, Markdown, CSV — LibreOffice (бесплатно).\nДополнительно: Microsoft Office, Visio или AutoCAD для соответствующих режимов.\n\nФайлы обрабатываются локально. История и настройки:\n"+Store.Root+"\n\nСборка не является подтверждением функциональной проверки. Полное соответствие оригиналу 1:1 ещё не подтверждено.\nИсходный код и список ограничений находятся рядом с папкой app.");
     private void Watch_Click(object sender,RoutedEventArgs e){try{_vm.ToggleWatch();}catch(Exception ex){_vm.Error(ex);}}
     private async void PreviousPage_Click(object sender,RoutedEventArgs e)=>await _vm.PreviewAsync(-1);
@@ -270,7 +280,7 @@ public partial class MainWindow : Window
     private void Minimize_Click(object sender,RoutedEventArgs e)=>WindowState=WindowState.Minimized;
     private void Maximize_Click(object sender,RoutedEventArgs e)=>WindowState=WindowState==WindowState.Maximized?WindowState.Normal:WindowState.Maximized;
     private void Close_Click(object sender,RoutedEventArgs e)=>Close();
-    private void ShowText(string title,string text)=>new Window{Owner=this,Title=title,Width=780,Height=540,WindowStartupLocation=WindowStartupLocation.CenterOwner,Content=new TextBox{Text=text,IsReadOnly=true,TextWrapping=TextWrapping.Wrap,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Margin=new Thickness(15)}}.Show();
+    private void ShowText(string title,string text)=>new Window{Owner=this,Title=title,Width=780,Height=540,WindowStartupLocation=WindowStartupLocation.CenterOwner,Content=new TextBox{Text=text,IsReadOnly=true,TextWrapping=TextWrapping.Wrap,VerticalContentAlignment=System.Windows.VerticalAlignment.Top,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Margin=new Thickness(15)}}.Show();
     private void Window_Closing(object? sender,CancelEventArgs e)
     {
         if(!_ending&&(_vm.Busy||_vm.Loading)){e.Cancel=true;Hide();_vm.Info="Обработка продолжается. Для выхода дождитесь завершения или остановите очередь.";return;}

@@ -87,6 +87,17 @@ public static class PrinterService
             if(!string.IsNullOrWhiteSpace(s.Tray)&&valid.InputBin!=ticket.InputBin)throw new InvalidOperationException("Драйвер отклонил выбранный лоток.");
             if(s.Color==ColorMode.Цветная&&valid.OutputColor!=OutputColor.Color)throw new InvalidOperationException("Драйвер отклонил цветной режим.");
             if(valid.PageOrientation!=ticket.PageOrientation)throw new InvalidOperationException("Драйвер отклонил ориентацию страницы.");
+            if(s.FeedY!=0)
+            {
+                // Label printers creep when the page is longer or shorter than the real label pitch.
+                var media0=valid.PageMediaSize;
+                if(media0?.Width is not double mediaWidth||media0.Height is not double mediaHeight)throw new InvalidOperationException("Поправка подачи: драйвер не сообщил размер листа.");
+                double wanted=mediaHeight+s.FeedY*96/25.4;
+                var corrected=valid.Clone();corrected.PageMediaSize=new PageMediaSize(mediaWidth,wanted);
+                valid=q.MergeAndValidatePrintTicket(q.DefaultPrintTicket,corrected).ValidatedPrintTicket;
+                if(Math.Abs((valid.PageMediaSize?.Height??0)-wanted)>0.2||Math.Abs((valid.PageMediaSize?.Width??0)-mediaWidth)>0.2)
+                    throw new InvalidOperationException("Этот принтер не поддерживает поправку подачи. Укажите 0.");
+            }
             caps=q.GetPrintCapabilities(valid);
             double w=valid.PageMediaSize?.Width??793.7,h=valid.PageMediaSize?.Height??1122.5;
             bool landscape=valid.PageOrientation is System.Printing.PageOrientation.Landscape or System.Printing.PageOrientation.ReverseLandscape;

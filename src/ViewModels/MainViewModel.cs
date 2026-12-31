@@ -29,6 +29,22 @@ public sealed class MainViewModel : Observable
     private bool _loading;public bool Loading{get=>_loading;private set{bool changed=Set(ref _loading,value);Raise(nameof(CanEdit));RaisePreviewNavigation();if(value)_previewCancel?.Cancel();else if(changed&&Selected!=null&&Preview==null)_=PreviewAsync();}}
     private string _printer="";public string Printer{get=>_printer;set{bool changed=Set(ref _printer,value??"");if(!string.IsNullOrWhiteSpace(value))Settings.Printer=value;if(changed&&Selected!=null)_=PreviewAsync();}}
     private string _info="Готово";public string Info{get=>_info;set=>Set(ref _info,value);}
+    // Text is kept as typed, so an unfinished "-0," is not replaced while editing.
+    private readonly Dictionary<string,string> _badOffsets=new();
+    private string Offset(double value,[System.Runtime.CompilerServices.CallerMemberName]string name="")=>_badOffsets.GetValueOrDefault(name)??value.ToString("0.###",System.Globalization.CultureInfo.GetCultureInfo("ru-RU"));
+    private void SetOffset(string text,Action<double> apply,[System.Runtime.CompilerServices.CallerMemberName]string name="")
+    {
+        text=text.Trim();double value=0;
+        if(text.Length>0&&(!double.TryParse(text.Replace(',','.'),System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out value)||!double.IsFinite(value)))
+        {_badOffsets[name]=text;Info="Смещение: введите число в миллиметрах, например -0,5.";return;}
+        _badOffsets.Remove(name);apply(value);Info="Готово";_=PreviewAsync();
+    }
+    public string OffsetX{get=>Offset(Settings.Print.OffsetX);set=>SetOffset(value,x=>Settings.Print.OffsetX=x);}
+    public string OffsetY{get=>Offset(Settings.Print.OffsetY);set=>SetOffset(value,x=>Settings.Print.OffsetY=x);}
+    public string FeedY{get=>Offset(Settings.Print.FeedY);set=>SetOffset(value,x=>Settings.Print.FeedY=x);}
+    public bool MergeJobs{get=>Settings.MergeJobs;set{Settings.MergeJobs=value;Raise();}}
+    public void SettingsChanged()
+    {_badOffsets.Clear();foreach(string name in new[]{nameof(OffsetX),nameof(OffsetY),nameof(FeedY),nameof(MergeJobs)})Raise(name);}
     private int _progress;public int Progress{get=>_progress;private set=>Set(ref _progress,value);}
     private string _sheets="Листов: —";public string Sheets{get=>_sheets;private set=>Set(ref _sheets,value);}
     private string _totals="Страниц: 0 · Файлов: 0";public string Totals{get=>_totals;private set=>Set(ref _totals,value);}
@@ -106,7 +122,7 @@ public sealed class MainViewModel : Observable
         Documents.Clear();
         foreach(var item in saved)
         {
-            item.Submitted=Queue.Jobs.Any(x=>x.ItemId==item.Id);item.Status=item.Submitted?"Передано в Windows":"Ожидает";item.Error="";item.Failed=false;
+            item.Submitted=Queue.Jobs.Any(x=>x.Items().Contains(item.Id));item.Status=item.Submitted?"Передано в Windows":"Ожидает";item.Error="";item.Failed=false;
             // Paths refer to original files; missing entries remain visible with a useful error.
             Subscribe(item);Documents.Add(item);
         }
@@ -181,6 +197,7 @@ public sealed class MainViewModel : Observable
         if(string.IsNullOrWhiteSpace(Printer)){Info="Выберите принтер.";return;}
         try
         {
+            if(_badOffsets.Count>0)throw new ArgumentException("Смещение: введите число в миллиметрах, например -0,5.");
             Settings.Print.Validate();
             Busy=true;Progress=0;
             if(Settings.WarnRepeat)

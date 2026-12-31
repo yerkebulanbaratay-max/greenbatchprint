@@ -1,18 +1,19 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
-  <Package Name="GBP — GreenBatch Print" Manufacturer="GreenBatch Print" Version="1.0.8"
+  <Package Name="Тираж" Manufacturer="Тираж" Version="1.1.0"
            UpgradeCode="EA599A62-B222-4A2D-BD71-CB45B3F33D28" Scope="perUser" Language="1049" Codepage="1251">
-    <SummaryInformation Description="Установка GBP — GreenBatch Print для Windows x64" />
+    <SummaryInformation Description="Установка программы «Тираж» для Windows x64" />
     <!-- A rebuilt package has a new ProductCode; without this, the same version would be installed side by side. -->
-    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="Уже установлена более новая версия GBP." />
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="Уже установлена более новая версия программы «Тираж»." />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
-    <Icon Id="GBP.ico" SourceFile="$(var.PackageRoot)\src\Assets\GBP.ico" />
-    <Property Id="ARPPRODUCTICON" Value="GBP.ico" />
+    <Icon Id="App.ico" SourceFile="$(var.PackageRoot)\src\Assets\App.ico" />
+    <Property Id="ARPPRODUCTICON" Value="App.ico" />
     <Property Id="WINDOWSBUILD">
       <RegistrySearch Id="WindowsBuildSearch" Root="HKLM" Key="SOFTWARE\Microsoft\Windows NT\CurrentVersion" Name="CurrentBuildNumber" Type="raw" Bitness="always64" />
     </Property>
     <Launch Condition="Installed OR (VersionNT64 AND WINDOWSBUILD &gt;= 19041)" Message="Требуется Windows 10 версии 2004 или новее либо Windows 11, 64-разрядная система." />
     <StandardDirectory Id="LocalAppDataFolder">
       <Directory Id="ProgramsFolder" Name="Programs">
+        <!-- The folder and the EXE keep their first names: pinned shortcuts and autostart entries point to them. -->
         <Directory Id="INSTALLFOLDER" Name="GreenBatch Print" />
       </Directory>
     </StandardDirectory>
@@ -21,17 +22,17 @@
     <DirectoryRef Id="INSTALLFOLDER">
       <Component Id="Shortcuts" Guid="*">
         <!-- No Icon here: it would point to a per-version folder removed on upgrade, leaving pinned copies blank. -->
-        <Shortcut Id="DesktopGBP" Directory="DesktopFolder" Name="GBP" Target="[#AppExe]" WorkingDirectory="INSTALLFOLDER" />
-        <Shortcut Id="StartGBP" Directory="ProgramMenuFolder" Name="GBP — GreenBatch Print" Target="[#AppExe]" WorkingDirectory="INSTALLFOLDER" />
+        <Shortcut Id="DesktopGBP" Directory="DesktopFolder" Name="Тираж" Target="[#AppExe]" WorkingDirectory="INSTALLFOLDER" />
+        <Shortcut Id="StartGBP" Directory="ProgramMenuFolder" Name="Тираж" Target="[#AppExe]" WorkingDirectory="INSTALLFOLDER" />
         <RegistryValue Root="HKCU" Key="Software\GreenBatchPrint\Installer" Name="Shortcuts" Type="integer" Value="1" KeyPath="yes" />
       </Component>
     </DirectoryRef>
-    <Feature Id="Main" Title="GreenBatch Print" Level="1">
+    <Feature Id="Main" Title="Тираж" Level="1">
       <ComponentGroupRef Id="Payload" />
       <ComponentRef Id="Shortcuts" />
     </Feature>
     <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />
-    <Property Id="WIXUI_EXITDIALOGOPTIONALTEXT" Value="Запустите GBP через ярлык на рабочем столе. Для Word, Excel и других офисных форматов установите LibreOffice. Драйвер вашего принтера устанавливается отдельно." />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALTEXT" Value="Запустите «Тираж» через ярлык на рабочем столе. Для Word, Excel и других офисных форматов установите LibreOffice. Драйвер вашего принтера устанавливается отдельно." />
     <UIRef Id="GbpInstallDir_X64" />
     <WixVariable Id="WixUIBannerBmp" Value="$(var.PackageRoot)\installer\banner.bmp" />
     <WixVariable Id="WixUIDialogBmp" Value="$(var.PackageRoot)\installer\dialog.bmp" />

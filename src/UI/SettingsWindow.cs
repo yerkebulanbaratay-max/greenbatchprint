@@ -17,19 +17,19 @@ public sealed class SettingsWindow : Window
     public PrintSettings Print {get;private set;}
     public AppSettings? AppConfig {get;private set;}
     private readonly StackPanel _fields=new();
-    private readonly ListBox _groups=new(){Width=142,BorderThickness=new Thickness(0)};
+    private readonly ListBox _groups=new(){Width=142,BorderThickness=new Thickness(0),Background=Brushes.Transparent};
     private readonly TextBox _search=new(){Width=260,Margin=new Thickness(4),ToolTip="Найти настройку"};
     private readonly List<Action> _commit=[];
     public SettingsWindow(PrintSettings print,AppSettings? app=null)
     {
         Print=print.Clone();AppConfig=app?.Clone();
-        Title="Настройки — GreenBatch Print";Width=840;Height=660;MinWidth=730;MinHeight=500;WindowStartupLocation=WindowStartupLocation.CenterOwner;
+        Title="Настройки — Тираж";Width=840;Height=660;MinWidth=730;MinHeight=500;WindowStartupLocation=WindowStartupLocation.CenterOwner;
         var root=new DockPanel{Margin=new Thickness(18)};
         var heading=new DockPanel{Margin=new Thickness(0,0,0,15)};
         DockPanel.SetDock(_search,Dock.Right);heading.Children.Add(_search);
         heading.Children.Add(new TextBlock{Text="Настройки",FontSize=19,FontWeight=FontWeights.SemiBold});
         DockPanel.SetDock(heading,Dock.Top);root.Children.Add(heading);
-        var bottom=new DockPanel{Margin=new Thickness(0,14,0,0)};
+        var bottom=new DockPanel{LastChildFill=false,Margin=new Thickness(0,14,0,0)};
         var accept=new Button{Content="Применить",MinWidth=100,Style=(Style)Application.Current.FindResource("Primary")};
         accept.Click+=(_,_)=>{try{Commit();Print.Validate();if(AppConfig!=null)AppConfig.Print=Print.Clone();DialogResult=true;}catch(Exception e){MessageBox.Show(this,e.Message,"Проверьте параметры");}};
         DockPanel.SetDock(accept,Dock.Right);bottom.Children.Add(accept);
@@ -88,7 +88,7 @@ public sealed class SettingsWindow : Window
                 Grid.SetColumn(input,1);row.Children.Add(input);
             }
             _fields.Children.Add(row);
-            if(f.Help.Length>0)_fields.Children.Add(new TextBlock{Text=f.Help,TextWrapping=TextWrapping.Wrap,Foreground=System.Windows.Media.Brushes.Gray,FontSize=11,Margin=new Thickness(0,-5,10,16)});
+            if(f.Help.Length>0)_fields.Children.Add(new TextBlock{Text=f.Help,TextWrapping=TextWrapping.Wrap,Foreground=(System.Windows.Media.Brush)Application.Current.FindResource("Muted"),FontSize=11,Margin=new Thickness(0,-5,10,16)});
         }
     }
     private void Export()
@@ -96,7 +96,7 @@ public sealed class SettingsWindow : Window
         try
         {
             Commit();Print.Validate();
-            var dialog=new Microsoft.Win32.SaveFileDialog{Filter="Профиль JSON|*.json",FileName="GreenBatch-profile.json"};
+            var dialog=new Microsoft.Win32.SaveFileDialog{Filter="Профиль JSON|*.json",FileName="Тираж-профиль.json"};
             if(dialog.ShowDialog(this)!=true)return;
             if(AppConfig!=null){AppConfig.Print=Print;Store.Write(dialog.FileName,AppConfig);}else Store.Write(dialog.FileName,Print);
         }catch(Exception e){MessageBox.Show(this,e.Message);}

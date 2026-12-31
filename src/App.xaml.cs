@@ -16,9 +16,9 @@ public partial class App : Application
             base.OnStartup(e);worker.Start();return;
         }
         _instance=new Mutex(true,@"Local\GreenBatchPrint",out bool first);
-        if(!first){MessageBox.Show("GreenBatch Print уже запущен. Откройте его через значок в области уведомлений.","GreenBatch Print");Shutdown();return;}
+        if(!first){MessageBox.Show("Тираж уже запущен. Откройте его через значок в области уведомлений.","Тираж");Shutdown();return;}
         System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
-        DispatcherUnhandledException+=(_,args)=>{Journal.Write("Необработанная ошибка",args.Exception.ToString());MessageBox.Show(args.Exception.Message,"GreenBatch Print");args.Handled=true;};
+        DispatcherUnhandledException+=(_,args)=>{Journal.Write("Необработанная ошибка",args.Exception.ToString());MessageBox.Show(args.Exception.Message,"Тираж");args.Handled=true;};
         StartupUri=new Uri("MainWindow.xaml",UriKind.Relative);
         base.OnStartup(e);
     }

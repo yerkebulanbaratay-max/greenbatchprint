@@ -43,7 +43,7 @@ public partial class PreviewWindow : Window
     private void UpdatePage()
     {
         PageInput.Text=_vm.PreviewPage==0?"":_vm.PreviewPage.ToString();
-        Title=(_vm.Selected?.Name??"Предпросмотр")+" — GBP";
+        Title=(_vm.Selected?.Name??"Предпросмотр")+" — Тираж";
     }
     private async Task GoToPage()
     {

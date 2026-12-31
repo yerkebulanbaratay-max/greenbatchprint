@@ -2,8 +2,10 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <Version>1.0.8</Version>
-    <ApplicationIcon>Assets\GBP.ico</ApplicationIcon>
+    <Version>1.1.0</Version>
+    <Product>Тираж</Product>
+    <AssemblyTitle>Тираж</AssemblyTitle>
+    <ApplicationIcon>Assets\App.ico</ApplicationIcon>
     <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
     <UseWindowsForms>true</UseWindowsForms>
@@ -17,8 +19,9 @@
     <UseWPF>true</UseWPF>
   </PropertyGroup>
   <ItemGroup>
-    <Resource Include="Assets\GBP.ico" />
-    <None Update="Assets\GBP.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Resource Include="Assets\App.ico" />
+    <Resource Include="Assets\App.png" />
+    <None Update="Assets\App.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <PackageReference Include="MimeKit" Version="4.18.1" />
     <!-- Use the portable graphics assembly for MSG parsing; avoid pulling WinUI/WindowsAppSDK into a WPF application. -->
     <PackageDownload Include="MsgReader" Version="[6.2.0]" />
