@@ -1,12 +1,12 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
-  <Package Name="GBP — GreenBatch Print" Manufacturer="GreenBatch Print" Version="1.0.7"
+  <Package Name="GBP — GreenBatch Print" Manufacturer="GreenBatch Print" Version="1.0.8"
            UpgradeCode="EA599A62-B222-4A2D-BD71-CB45B3F33D28" Scope="perUser" Language="1049" Codepage="1251">
     <SummaryInformation Description="Установка GBP — GreenBatch Print для Windows x64" />
-    <MajorUpgrade DowngradeErrorMessage="Уже установлена более новая версия GBP." />
+    <!-- A rebuilt package has a new ProductCode; without this, the same version would be installed side by side. -->
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="Уже установлена более новая версия GBP." />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
     <Icon Id="GBP.ico" SourceFile="$(var.PackageRoot)\src\Assets\GBP.ico" />
     <Property Id="ARPPRODUCTICON" Value="GBP.ico" />
-    <Property Id="MSIRESTARTMANAGERCONTROL" Value="Disable" />
     <Property Id="WINDOWSBUILD">
       <RegistrySearch Id="WindowsBuildSearch" Root="HKLM" Key="SOFTWARE\Microsoft\Windows NT\CurrentVersion" Name="CurrentBuildNumber" Type="raw" Bitness="always64" />
     </Property>

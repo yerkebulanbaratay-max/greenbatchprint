@@ -23,7 +23,7 @@ public partial class MainWindow : Window
     private readonly Forms.NotifyIcon _tray;
     private readonly System.Drawing.Icon? _trayIcon;
     private readonly DispatcherTimer _poll=new(){Interval=TimeSpan.FromSeconds(4)};
-    private bool _polling,_exit;
+    private bool _polling,_exit,_ending;
     private Point _dragStart;
     private DocumentItem? _dragItem;
     private PreviewWindow? _previewWindow;
@@ -40,6 +40,12 @@ public partial class MainWindow : Window
         menu.Items.Add("Выход",null,(_,_)=>Dispatcher.Invoke(()=>{_exit=true;Close();}));
         _tray.ContextMenuStrip=menu;_tray.DoubleClick+=(_,_)=>Dispatcher.Invoke(Restore);
         _vm.ReportReady+=text=>{ReportText.Text=text;ReportPanel.Visibility=Visibility.Visible;};
+        // The installer asks a running copy to exit through the same request as Windows shutdown.
+        Application.Current.SessionEnding+=(_,e)=>
+        {
+            if(!_vm.Busy){_ending=true;return;}
+            e.Cancel=true;_vm.Info="Идёт печать. Закрытие отложено: дождитесь завершения или остановите очередь.";
+        };
         _vm.ConfirmRepeat=(repeats,total)=>
         {
             if(!IsVisible||WindowState==WindowState.Minimized)Restore();
@@ -267,8 +273,8 @@ public partial class MainWindow : Window
     private void ShowText(string title,string text)=>new Window{Owner=this,Title=title,Width=780,Height=540,WindowStartupLocation=WindowStartupLocation.CenterOwner,Content=new TextBox{Text=text,IsReadOnly=true,TextWrapping=TextWrapping.Wrap,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Margin=new Thickness(15)}}.Show();
     private void Window_Closing(object? sender,CancelEventArgs e)
     {
-        if(_vm.Busy||_vm.Loading){e.Cancel=true;Hide();_vm.Info="Обработка продолжается. Для выхода дождитесь завершения или остановите очередь.";return;}
-        if(_vm.Settings.CloseToTray&&!_exit){e.Cancel=true;Hide();return;}
+        if(!_ending&&(_vm.Busy||_vm.Loading)){e.Cancel=true;Hide();_vm.Info="Обработка продолжается. Для выхода дождитесь завершения или остановите очередь.";return;}
+        if(!_ending&&_vm.Settings.CloseToTray&&!_exit){e.Cancel=true;Hide();return;}
         _poll.Stop();_vm.Dispose();_tray.Dispose();_trayIcon?.Dispose();Application.Current.Shutdown();
     }
 }
