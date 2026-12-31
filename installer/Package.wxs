@@ -20,8 +20,9 @@
     <StandardDirectory Id="ProgramMenuFolder" />
     <DirectoryRef Id="INSTALLFOLDER">
       <Component Id="Shortcuts" Guid="*">
-        <Shortcut Id="DesktopGBP" Directory="DesktopFolder" Name="GBP" Target="[#AppExe]" WorkingDirectory="INSTALLFOLDER" Icon="GBP.ico" />
-        <Shortcut Id="StartGBP" Directory="ProgramMenuFolder" Name="GBP — GreenBatch Print" Target="[#AppExe]" WorkingDirectory="INSTALLFOLDER" Icon="GBP.ico" />
+        <!-- No Icon here: it would point to a per-version folder removed on upgrade, leaving pinned copies blank. -->
+        <Shortcut Id="DesktopGBP" Directory="DesktopFolder" Name="GBP" Target="[#AppExe]" WorkingDirectory="INSTALLFOLDER" />
+        <Shortcut Id="StartGBP" Directory="ProgramMenuFolder" Name="GBP — GreenBatch Print" Target="[#AppExe]" WorkingDirectory="INSTALLFOLDER" />
         <RegistryValue Root="HKCU" Key="Software\GreenBatchPrint\Installer" Name="Shortcuts" Type="integer" Value="1" KeyPath="yes" />
       </Component>
     </DirectoryRef>
